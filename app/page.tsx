@@ -1,65 +1,252 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { motion } from "framer-motion";
+import { creators, starterCards } from "@/lib/demoData";
+import {
+  enrichCard,
+  filterByCollectionState,
+  filterByCreator,
+  filterCards,
+  getCollectionProgress,
+  getHeroCard,
+  getInitialOwnedCards,
+} from "@/lib/cardUtils";
+import { Background } from "@/components/Background";
+import { Header } from "@/components/Header";
+import { HeroCard } from "@/components/HeroCard";
+import { ProjectCredits } from "@/components/ProjectCredits";
+import { StatsPanel } from "@/components/StatsPanel";
+import { CardRegistry } from "@/components/CardRegistry";
+import { Footer } from "@/components/Footer";
+import { useSupabaseUser } from "@/lib/useSupabaseUser";
+
+import { useEffect, useMemo, useState } from "react";
+import { getCardsFromSupabase } from "@/lib/supabaseCards";
+import type { EnrichedCard } from "@/lib/types";
+
+import { getUserCards, setUserCardStatus } from "@/lib/userCards";
+
+export default function HomePage() {
+  const [query, setQuery] = useState("");
+  const [activeFilter, setActiveFilter] = useState("all");
+  const [creatorFilter, setCreatorFilter] = useState("all-creators");
+  const { user, isSignedIn, isLoadingUser } = useSupabaseUser();
+
+  const [cards, setCards] = useState<EnrichedCard[]>([]);
+  const [isLoadingCards, setIsLoadingCards] = useState(true);
+
+  useEffect(() => {
+    async function loadCards() {
+      try {
+        const cardsFromDb = await getCardsFromSupabase();
+        setCards(cardsFromDb);
+      } catch (error) {
+        console.error("Could not load cards from Supabase", error);
+        setCards([]);
+      } finally {
+        setIsLoadingCards(false);
+      }
+    }
+
+    loadCards();
+  }, []);
+
+  useEffect(() => {
+    async function loadUserCollection() {
+      if (!user) {
+        setOwnedCards({});
+        setWantedCards({});
+        return;
+      }
+
+      try {
+        const rows = await getUserCards(user.id);
+
+        const received: Record<string, boolean> = {};
+        const wanted: Record<string, boolean> = {};
+
+        for (const row of rows) {
+          if (row.status === "received") received[row.card_id] = true;
+          if (row.status === "wanted") wanted[row.card_id] = true;
+        }
+
+        setOwnedCards(received);
+        setWantedCards(wanted);
+      } catch (error) {
+        console.error("Could not load user collection", error);
+        setOwnedCards({});
+        setWantedCards({});
+      }
+    }
+
+    loadUserCollection();
+  }, [user]);
+
+  const [ownedCards, setOwnedCards] = useState<Record<string, boolean>>({});
+  const [wantedCards, setWantedCards] = useState<Record<string, boolean>>({});
+
+  const heroCard = useMemo(() => {
+    if (!cards.length) return null;
+    return getHeroCard(cards) ?? cards[0];
+  }, [cards]);
+
+  const creatorsFromCards = useMemo(() => {
+    const map = new Map();
+    for (const card of cards) {
+      map.set(card.creator.id, card.creator);
+    }
+    return Array.from(map.values());
+  }, [cards]);
+
+  const filteredCards = useMemo(() => {
+    const searched = filterCards(cards, query);
+    const byCreator = filterByCreator(searched, creatorFilter);
+    return filterByCollectionState(byCreator, activeFilter, ownedCards, wantedCards);
+  }, [cards, query, creatorFilter, activeFilter, ownedCards, wantedCards]);
+
+  const ownedCount = Object.values(ownedCards).filter(Boolean).length;
+  const wantedCount = Object.values(wantedCards).filter(Boolean).length;
+  const missingCount = Math.max(cards.length - ownedCount, 0);
+  const progress = getCollectionProgress(ownedCards, cards.length);
+
+  if (isLoadingCards) {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      <main className="relative min-h-screen overflow-x-hidden bg-[#070b09] p-8 text-zinc-100">
+        <Background />
+        <div className="relative mx-auto max-w-7xl">
+          <p className="text-emerald-300">Loading GHGB cards...</p>
         </div>
       </main>
-    </div>
+    );
+  }
+
+  return (
+    <main className="relative min-h-screen overflow-x-hidden bg-[#070b09] text-zinc-100">
+      <Background />
+
+      <div className="relative mx-auto max-w-7xl px-6 py-8">
+        <Header isSignedIn={isSignedIn} />
+
+        <section className="grid gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="mb-4 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-200">
+              Community collection, creators, groups, and double-sided cards
+            </div>
+
+            <h1 className="max-w-3xl text-5xl font-black leading-tight tracking-tight md:text-7xl">
+              A community containment grid for GHGB cards.
+            </h1>
+
+            <p className="mt-5 max-w-2xl text-lg text-zinc-300">
+              Track received, missing, and wanted cards, then browse every card linked to a cosplayer, creator account, or group account.
+            </p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.55 }}
+            className="flex justify-center lg:justify-end lg:-mt-10"
+          >
+            {heroCard && <HeroCard card={heroCard} />}
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="lg:col-span-2"
+          >
+            <ProjectCredits />
+          </motion.div>
+        </section>
+
+        <section className="mb-8">
+          {isSignedIn ? (
+            <StatsPanel
+              total={cards.length}
+              creatorCount={creatorsFromCards.length}
+              ownedCount={ownedCount}
+              missingCount={missingCount}
+              wantedCount={wantedCount}
+              progress={progress}
+            />
+          ) : (
+            <div className="rounded-[1.5rem] border border-emerald-400/30 bg-zinc-950/80 p-5 text-sm text-zinc-300 shadow-xl shadow-black/20">
+              <p className="font-black text-emerald-300">Track your collection</p>
+              <p className="mt-2">
+                Sign in to mark cards as received, missing, or wanted and track your progress.
+              </p>
+            </div>
+          )}
+        </section>
+
+        <CardRegistry
+          cards={filteredCards}
+          allCards={cards}
+          creators={creatorsFromCards}
+          query={query}
+          setQuery={setQuery}
+          activeFilter={activeFilter}
+          setActiveFilter={setActiveFilter}
+          creatorFilter={creatorFilter}
+          setCreatorFilter={setCreatorFilter}
+          isSignedIn={isSignedIn}
+          ownedCards={ownedCards}
+          wantedCards={wantedCards}
+          setOwnedCards={setOwnedCards}
+          setWantedCards={setWantedCards}
+          onToggleOwned={toggleReceived}
+          onToggleWanted={toggleWanted}
+        />
+        <Footer />
+      </div>
+    </main>
   );
+
+  async function toggleReceived(cardId: string) {
+    if (!user) return;
+
+    const isCurrentlyReceived = ownedCards[cardId];
+    const nextStatus = isCurrentlyReceived ? "missing" : "received";
+
+    await setUserCardStatus(user.id, cardId, nextStatus);
+
+    setOwnedCards((current) => ({
+      ...current,
+      [cardId]: !isCurrentlyReceived,
+    }));
+
+    if (nextStatus === "received") {
+      setWantedCards((current) => ({
+        ...current,
+        [cardId]: false,
+      }));
+    }
+  }
+
+  async function toggleWanted(cardId: string) {
+    if (!user) return;
+
+    const isCurrentlyWanted = wantedCards[cardId];
+    const nextStatus = isCurrentlyWanted ? "missing" : "wanted";
+
+    await setUserCardStatus(user.id, cardId, nextStatus);
+
+    setWantedCards((current) => ({
+      ...current,
+      [cardId]: !isCurrentlyWanted,
+    }));
+
+    if (nextStatus === "wanted") {
+      setOwnedCards((current) => ({
+        ...current,
+        [cardId]: false,
+      }));
+    }
+  }
 }
