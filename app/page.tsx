@@ -36,17 +36,24 @@ export default function HomePage() {
   const [cards, setCards] = useState<EnrichedCard[]>([]);
   const [isLoadingCards, setIsLoadingCards] = useState(true);
 
-  const [bootComplete, setBootComplete] = useState(false);
-
   const BOOT_DURATION_MS = 4200;
+  const BOOT_STORAGE_KEY = "ghgb_boot_seen";
+
+  const [bootComplete, setBootComplete] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem(BOOT_STORAGE_KEY) === "true";
+  });
 
   useEffect(() => {
+    if (bootComplete) return;
+
     const timer = window.setTimeout(() => {
+      sessionStorage.setItem(BOOT_STORAGE_KEY, "true");
       setBootComplete(true);
     }, BOOT_DURATION_MS);
 
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [bootComplete]);
 
   useEffect(() => {
     async function loadCards() {
