@@ -32,7 +32,7 @@ export function Header({ isSignedIn }: HeaderProps) {
           <p className="text-sm uppercase tracking-[0.35em] text-emerald-300">
             GHGB Community Cards
           </p>
-          <p className="text-xl font-black">Ghostbusters Cosplay Registry</p>
+          <p className="text-xl font-black">Ghostbusters Trading Card Registry</p>
         </div>
       </Link>
 

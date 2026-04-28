@@ -18,6 +18,7 @@ import { ProjectCredits } from "@/components/ProjectCredits";
 import { StatsPanel } from "@/components/StatsPanel";
 import { CardRegistry } from "@/components/CardRegistry";
 import { Footer } from "@/components/Footer";
+import { BootTerminal } from "@/components/BootTerminal";
 import { useSupabaseUser } from "@/lib/useSupabaseUser";
 
 import { useEffect, useMemo, useState } from "react";
@@ -34,6 +35,18 @@ export default function HomePage() {
 
   const [cards, setCards] = useState<EnrichedCard[]>([]);
   const [isLoadingCards, setIsLoadingCards] = useState(true);
+
+  const [bootComplete, setBootComplete] = useState(false);
+
+  const BOOT_DURATION_MS = 4200;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setBootComplete(true);
+    }, BOOT_DURATION_MS);
+
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     async function loadCards() {
@@ -109,15 +122,8 @@ export default function HomePage() {
   const missingCount = Math.max(cards.length - ownedCount, 0);
   const progress = getCollectionProgress(ownedCards, cards.length);
 
-  if (isLoadingCards) {
-  return (
-      <main className="relative min-h-screen overflow-x-hidden bg-[#070b09] p-8 text-zinc-100">
-        <Background />
-        <div className="relative mx-auto max-w-7xl">
-          <p className="text-emerald-300">Loading GHGB cards...</p>
-        </div>
-      </main>
-    );
+  if (isLoadingCards || !bootComplete) {
+    return <BootTerminal minDurationMs={BOOT_DURATION_MS} />;
   }
 
   return (
@@ -134,7 +140,7 @@ export default function HomePage() {
             transition={{ duration: 0.5 }}
           >
             <div className="mb-4 inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm font-bold text-emerald-200">
-              Community collection, creators, groups, and double-sided cards
+              Scanning and Cataloguing the GHGB Card Network
             </div>
 
             <h1 className="max-w-3xl text-5xl font-black leading-tight tracking-tight md:text-7xl">
