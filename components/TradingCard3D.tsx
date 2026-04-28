@@ -74,7 +74,7 @@ export function TradingCard3D({
             <CardFace src={card.frontImage} alt={`Front of ${card.cardNumber}`} />
             <CardFace src={card.backImage} alt={`Back of ${card.cardNumber}`} back />
 
-            <ContainmentStatusLights contained={owned} />
+            {!displayOnly && (<ContainmentStatusLights contained={owned} />)}
           </div>
         </div>
       </button>
