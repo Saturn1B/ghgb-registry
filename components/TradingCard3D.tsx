@@ -58,7 +58,7 @@ export function TradingCard3D({
         style={{ perspective: "1200px" }}
       >
         <div
-          className="relative aspect-[744/1039] w-full rounded-[1.35rem] transition-transform duration-150 ease-out"
+          className={`relative aspect-[744/1039] w-full rounded-[1.35rem] transition-transform duration-150 ease-out`}
           style={{
             transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
             transformStyle: "preserve-3d",
@@ -73,6 +73,8 @@ export function TradingCard3D({
           >
             <CardFace src={card.frontImage} alt={`Front of ${card.cardNumber}`} />
             <CardFace src={card.backImage} alt={`Back of ${card.cardNumber}`} back />
+
+            <ContainmentStatusLights contained={owned} />
           </div>
         </div>
       </button>
@@ -128,6 +130,32 @@ function CardFace({
       <img src={src} alt={alt} className="h-full w-full object-cover" />
 
       <div className="pointer-events-none absolute inset-0 rounded-[1.35rem] bg-[linear-gradient(115deg,transparent_0%,rgba(255,255,255,0.16)_35%,transparent_50%)] opacity-0 mix-blend-screen transition group-hover:opacity-100" />
+    </div>
+  );
+}
+
+function ContainmentStatusLights({
+    contained,
+  }: {
+    contained: boolean;
+  }) {
+  return (
+    <div className="pointer-events-none absolute left-3 top-3 z-50 flex items-center gap-2 rounded-full border border-zinc-700/70 bg-black/55 px-2 py-1 backdrop-blur-sm">
+      <span
+        className={`containment-light ${
+          contained
+            ? "containment-red-off"
+            : "containment-red-on"
+        }`}
+      />
+
+      <span
+        className={`containment-light ${
+          contained
+            ? "containment-green-on"
+            : "containment-green-off"
+        }`}
+      />
     </div>
   );
 }
